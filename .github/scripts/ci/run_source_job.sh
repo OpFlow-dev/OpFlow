@@ -195,4 +195,9 @@ echo "Building All_CI"
 "$cmake_bin" --build "$build_dir" -t All_CI --parallel "$jobs"
 
 echo "Running tests"
+if [[ "$mpi" == "openmpi" && "${GITHUB_ACTIONS:-}" == "true" && "${RUNNER_OS:-}" == "Linux" ]]; then
+  # GitHub-hosted Linux runners can expose MANA devices that reject UCX queue pairs.
+  export OMPI_MCA_pml=ob1
+  export OMPI_MCA_btl=self,sm,tcp
+fi
 "$ctest_bin" --test-dir "$build_dir" --output-on-failure -VV --parallel "$test_jobs" -C "$build_type"
