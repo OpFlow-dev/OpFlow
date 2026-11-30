@@ -1,180 +1,201 @@
 Installation
 ++++++++++++
 
-OpFlow is itself a header-only library, yet the backend of linear solver and data writer is delegated
-to third-party libraries for now. Therefore, these two libraries need to be pre-installed to make OpFlow
-fully functional. We recommend two ways to introduce OpFlow to your existing project:
+OpFlow is a header-only C++26 library with compiled solver and I/O dependencies.
+Use CMake 4.0.2 or newer and a C++26 compiler with a matching standard library.
+The migration audit built with Clang 21 on macOS and GCC 16 on Linux.
+Linux and macOS are supported. On Windows, use WSL.
 
-.. note::
-    OpFlow is targeting at modern C++ infrastructures and rely on CMake for overall management.
-    Currently we only support using CMake to configure OpFlow. For other build system users, please
-    find an alternative approach to convert the build process from CMake to your build system.
+Install a Conda package
+-----------------------
 
-.. caution::
-    OpFlow is currently only tested on Linux and macOS. Windows users are recommended to use WSL for now.
+.. important::
 
-Pre-requirement
----------------------------------------------------------------------
+    The public ``opflow-dev`` OpFlow packages still have known migration defects.
+    The commands in this section require a corrected release that has passed
+    the installed-consumer checks. Publication is a separate release step.
+    Until that release is available, use the source-build instructions below
+    with validated dependencies or locally rebuilt packages.
 
-There are some packages needs to be installed before you can successfully build OpFlow with your projects.
-Depending on the components you need and OS you work with, there are several different conditions:
-
-- **Dependencies for all** A C++20 compatible compiler and the boost library are needed for all configurations:
-
-.. code-block:: bash
-
-    # macOS with homebrew
-    brew install gcc boost
-    # Ubuntu with apt
-    sudo apt install gcc-10 g++-10 libboost-all-dev
-
-- **Build with MPI** The MPI library is needed:
+Create an environment with the ``opflow-dev`` and ``conda-forge`` channels.
+Keep the compiler, MPI implementation, and dependencies in the same environment.
+For a build without MPI or OpenMP, run:
 
 .. code-block:: bash
 
-    # macOS with homebrew
-    brew install open-mpi
-    # Ubuntu with apt
-    sudo apt install libopenmpi-dev
+    conda create -n opflow --override-channels -c opflow-dev -c conda-forge \
+        'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+    conda activate opflow
 
-- **Build with doc** The doxygen, sphinx and other supporting python libraries are needed:
-
-.. code-block:: bash
-
-    # macOS with homebrew
-    brew install doxygen python3 python3-pip
-    # Ubuntu with apt (needs doxygen >= v1.9.2, currently not included in Ubuntu 20.04's repo)
-    sudo apt install doxygen python3-pip python3-sphinx
-    # All platforms
-    python3 -m pip install sphinx sphinx-rtd-dark-mode breathe
-
-TL;DR: Copy & paste the command in your shell and you're ready to go :)
-
-macOS:
+For Open MPI with OpenMP, create a separate environment:
 
 .. code-block:: bash
 
-    brew install gcc doxygen tbb llvm lcov boost open-mpi hdf5-mpi python3 && python3 -m pip install sphinx sphinx-rtd-dark-mode breathe
+    conda create -n opflow-mpi --override-channels -c opflow-dev -c conda-forge \
+        'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+    conda activate opflow-mpi
 
-Ubuntu:
+The recipe supports ``nompi`` and ``openmpi``, each with ``openmp_on`` or
+``openmp_off``. Replace the corresponding build-string component to select
+another combination. ``nompi`` disables MPI only. It does not disable I/O.
+HDF5 and VTK are always enabled. The package selects serial TecIO and serial
+HDF5 for ``nompi``, or TecIO-MPI and matching parallel HDF5 for Open MPI.
 
-.. code-block:: bash
+Use the installed CMake target
+------------------------------
 
-    sudo apt install -y gcc-10 g++-10 doxygen python3 python3-pip python3-sphinx lcov libboost-all-dev libomp-12-dev clang-12 libopenmpi-dev libhdf5-mpi-dev libhdf5-dev && python3 -m pip install sphinx sphinx-rtd-dark-mode breathe
-
-Approach 1: Via ``add_subdirectory()``
----------------------------------------------------------------------
-
-You can copy the source code of OpFlow in a subdirectory of your project either by git submodule:
-(we assume the destination directory is ``external/OpFlow``)
-
-.. code-block:: bash
-
-    git submodule add https://github.com/OpFlow-dev/OpFlow external/OpFlow
-
-or by directly download & unpack the source code into your project. Then in your project's major
-``CMakeLists.txt``, you can add the line
+Create a ``CMakeLists.txt`` next to your application's ``main.cpp``:
 
 .. code-block:: cmake
 
-    add_subdirectory(external/OpFlow)
-
-to introduce the OpFlow project. The config file for OpFlow will generate the linkable target
-``opflow::opflow`` for later usage, e.g.:
-
-.. code-block:: cmake
-
-    add_executable(your-exe <your-src-files>)
-    target_link_libraries(your-exe opflow::opflow [<your-other-libs>...])
-
-That's it! You have made the first project with OpFlow support.
-
-.. note::
-    This is also the recommended approach to introduce OpFlow into your project as it can share
-    the same compiler flags with your project to avoid unexpected linkage errors, while assuming
-    the same layout models (e.g. flags for SIMD & alignment) throughout the project.
-
-Approach 2: Via ``find_package()``
-----------------------------------
-
-If you want to maintain a standalone installation of OpFlow, there is also an approach to achieve that.
-First, clone the main repository of OpFlow by
-
-.. code-block:: bash
-
-    git clone https://github.com/OpFlow-dev/OpFlow
-
-And then make a new directory for build files, e.g., ``./build``
-
-.. code-block:: bash
-
-    cd OpFlow && mkdir build && cd build
-
-And then run cmake to config the build
-
-.. code-block:: bash
-
-    cmake .. <options>
-
-Here are some options you can specify to control the build process:
-
-=========================== =============================================== ======================= =======================================
-Options (pass by -D)        Description                                     Default Value           Notes
-=========================== =============================================== ======================= =======================================
-CMAKE_C_COMPILER            The C compiler used for compilation             cc                      Optional
-CMAKE_CXX_COMPILER          The C++ compiler used for compilation           cxx                     Optional, needs to be C++20 compatible
-CMAKE_BUILD_TYPE            The build type for OpFlow                       Release                 Optional
-CMAKE_CXX_STANDARD          The standard of C++ used for compilation        20                      C++20 is required for OpFlow to compile
-CMAKE_INSTALL_PREFIX        The install prefix                              System default
-OPFLOW_BUILD_ALL            Build all targets (tests, examples, docs)       OFF
-OPFLOW_BUILD_TESTS          Build OpFlow's test sets                        OFF
-OPFLOW_BUILD_EXAMPLES       Build OpFlow's examples                         OFF
-OPFLOW_BUILD_BENCHMARKS     Build OpFlow's benchmarks                       OFF
-OPFLOW_BUILD_DOCS           Build OpFlow's document                         OFF
-OPFLOW_SINGLE_PRECISION     Use ``float`` for default Real type             OFF                     Default Real type is ``double``
-OPFLOW_WITH_OPENMP          Enable OpenMP for shared memory parallelization ON                      Keep ON for now
-OPFLOW_WITH_MPI             Enable MPI for distributed parallelization      ON                      Keep ON for now
-OPFLOW_WITH_HDF5            Enable HDF5 for distributed parallel I/O        OFF                     MPI version of HDF5 is needed to enable
-OPFLOW_SANITIZE_ADDRESS     Enable address sanitizer                        OFF
-OPFLOW_SANITIZE_LEAK        Enable memory leak sanitizer                    OFF
-OPFLOW_SANITIZE_THREAD      Enable thread sanitizer                         OFF
-OPFLOW_SANITIZE_UB          Enable undefined behavior sanitizer             OFF
-OPFLOW_BUILD_WARNINGS       Enable compiler warnings                        OFF
-OPFLOW_ENABLE_COVERAGE      Enable coverage for tests                       OFF
-OPFLOW_INSTALL              Generate the install target                     OPFLOW_MASTER_PROJECT
-OPFLOW_HYPRE_EXTERNAL       Use external HYPRE library                      OFF                     Must also set HYPRE_DIR if enabled
-OPFLOW_VTK_EXTERNAL         Use external VTK library                        OFF                     Must also set VTK_DIR if enabled
-OPFLOW_VTK_PRE_DOWNLOAD     Use pre-downloaded VTK src for build            OFF                     Must also set OPFLOW_VTK_SOURCE_DIR
-                                                                                                    to the path of the source
-OPFLOW_TBB_EXTERNAL         Use external TBB library                        OFF                     Must also set TBB_DIR if enabled
-OPFLOW_NO_EXCEPTIONS        Compile with ``-fno-exceptions``                OFF
-=========================== =============================================== ======================= =======================================
-
-Don't be frightened by the available options. Typically, you can build OpFlow with the default settings:
-
-.. code-block:: bash
-
-    cmake .. -DCMAKE_C_COMPILER=gcc-10 -DCMAKE_CXX_COMPILER=g++-10
-             -DCMAKE_INSTALL_PREFIX=<your-preferred-dir>
-
-As before, you can add options for tests, benchmarks, examples and docs at your demand.
-
-.. note::
-    You can use any C++20 compatible (or specifically, concept-ready) compiler for compile. The author
-    has tested with `gcc` >= 10.0 and `clang` >= 12.
-
-After configuration, type ``make -j && make install`` to issue the build & deployment. After that,
-turn to your own project, add the following line to your ``CMakeLists.txt``
-
-.. code-block:: cmake
-
+    cmake_minimum_required(VERSION 4.0.2)
+    project(my_opflow_app LANGUAGES C CXX)
+    set(CMAKE_CXX_STANDARD 26)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
     find_package(opflow CONFIG REQUIRED)
-    target_link_libraries(your-exe opflow::opflow [<your-other-libs>...])
+    add_executable(my_opflow_app main.cpp)
+    target_link_libraries(my_opflow_app PRIVATE opflow::opflow)
 
-and config your project with
+Enable C because dependency discovery includes the HDF5 C library.
+Disable module scanning for the header-only build.
+With the Conda environment active, configure and build your application:
 
 .. code-block:: bash
 
-    cmake .. -Dopflow_DIR=<path-to-opflowConfig.cmake> [<your-other-options>...]
+    cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+        -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX"
+    cmake --build build
 
-Your project should now compile correctly with OpFlow.
+For Open MPI, replace the compiler arguments with
+``-DCMAKE_C_COMPILER="$CONDA_PREFIX/bin/mpicc"`` and
+``-DCMAKE_CXX_COMPILER="$CONDA_PREFIX/bin/mpicxx"``.
+The installed package records its MPI and OpenMP settings.
+To change those settings, install another package variant in a separate environment.
+
+Build and install from source
+------------------------------
+
+The source build uses dependencies from the active Conda environment.
+It does not download or build vendored dependencies.
+Install a C++26 toolchain and all required dependencies before configuration.
+For a source build without MPI or OpenMP, run:
+
+.. code-block:: bash
+
+    conda create -n opflow-src --override-channels -c opflow-dev -c conda-forge \
+        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb-devel amgcl vtk \
+        'hypre=*=mpi_nompi_openmp_off_*' tecio 'hdf5=*=nompi*' 'mpi=*=mpi_serial'
+    conda activate opflow-src
+    git clone https://github.com/OpFlow-dev/OpFlow.git
+    cd OpFlow
+    cmake -S . -B build -G Ninja \
+        -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+        -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
+        -DCMAKE_INSTALL_PREFIX="$CONDA_PREFIX" \
+        -DOPFLOW_WITH_MPI=OFF -DOPFLOW_WITH_OPENMP=OFF \
+        -DOPFLOW_ENABLE_MODULE=OFF -DOPFLOW_INSTALL=ON
+    cmake --build build
+    cmake --install build
+
+This installs the headers and CMake package into the active environment.
+Use ``find_package(opflow CONFIG REQUIRED)`` as shown above to build a consumer.
+Keep the source installation and its dependencies in the same environment.
+
+To build with Open MPI and OpenMP, create the matching dependency environment:
+
+.. code-block:: bash
+
+    conda create -n opflow-src-mpi --override-channels -c opflow-dev -c conda-forge \
+        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb-devel amgcl vtk openmpi \
+        'hypre=*=mpi_openmpi_openmp_on_*' tecio-mpi 'hdf5=*=mpi_openmpi*'
+    conda activate opflow-src-mpi
+
+On macOS, also install ``llvm-openmp`` into this environment.
+From the OpFlow checkout, configure a separate build directory:
+
+.. code-block:: bash
+
+    cmake -S . -B build-mpi -G Ninja \
+        -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
+        -DCMAKE_C_COMPILER="$CONDA_PREFIX/bin/mpicc" \
+        -DCMAKE_CXX_COMPILER="$CONDA_PREFIX/bin/mpicxx" \
+        -DMPI_C_COMPILER="$CONDA_PREFIX/bin/mpicc" \
+        -DMPI_CXX_COMPILER="$CONDA_PREFIX/bin/mpicxx" \
+        -DCMAKE_INSTALL_PREFIX="$CONDA_PREFIX" \
+        -DOPFLOW_WITH_MPI=ON -DOPFLOW_WITH_OPENMP=ON \
+        -DOPFLOW_ENABLE_MODULE=OFF -DOPFLOW_INSTALL=ON
+    cmake --build build-mpi
+    cmake --install build-mpi
+
+Match the HYPRE MPI and OpenMP variant to the OpFlow configuration.
+Use serial TecIO for ``OPFLOW_WITH_MPI=OFF`` and TecIO-MPI for
+``OPFLOW_WITH_MPI=ON``. Do not mix MPI implementations in one environment.
+
+.. note::
+
+    On macOS, use a native SDK compatible with the Conda compiler and libc++.
+    The migration audit reproduced undefined ``NAN`` and ``INFINITY`` errors
+    with the older default SDK. The same source tests passed with the installed
+    macOS 26.5 SDK. If you encounter these errors, select a compatible installed
+    SDK with ``-DCMAKE_OSX_SYSROOT=/path/to/MacOSX.sdk`` in a fresh build directory.
+    Use your installed SDK path rather than copying the audit machine's path.
+
+Build examples and tests
+------------------------
+
+Add ``-DOPFLOW_BUILD_EXAMPLES=ON`` to the source configuration, then build and
+run the one-dimensional convection example:
+
+.. code-block:: bash
+
+    cmake --build build --target CONV1D
+    ./build/examples/CONV1D/CONV1D
+
+For tests, install ``gtest`` in the dependency environment and configure with
+``-DOPFLOW_BUILD_TESTS=ON``. Build and run the suite:
+
+.. code-block:: bash
+
+    cmake --build build --target AllTests
+    ctest --test-dir build --output-on-failure
+
+For benchmarks, install ``benchmark`` and enable ``OPFLOW_BUILD_BENCHMARKS``.
+To build documentation, install Doxygen 1.9.2 or newer, Sphinx,
+``sphinx-rtd-dark-mode``, Breathe, and GitPython, then enable ``OPFLOW_BUILD_DOCS``.
+Build the documentation with ``cmake --build build --target doc``.
+
+Configuration defaults
+----------------------
+
+The source build uses ``Release`` mode by default. Tests, examples, benchmarks,
+documentation, and C++ modules are disabled by default.
+``OPFLOW_WITH_MPI`` defaults to ``OFF`` and ``OPFLOW_WITH_OPENMP`` defaults to
+``ON``. Set both explicitly to match the dependency variants.
+``OPFLOW_WITH_HDF5`` and ``OPFLOW_WITH_VTK`` are forced ``ON``.
+The removed ``OPFLOW_*_EXTERNAL`` and pre-download options no longer select dependencies.
+
+Maintainer recipes
+------------------
+
+Maintain the AMGCL, HYPRE, and TecIO dependency recipes in
+`OpFlow-dev/third-party <https://github.com/OpFlow-dev/third-party>`_.
+The OpFlow package recipe is in ``conda/recipe`` in this repository.
+Its ``conda_build_config.yaml`` defines the MPI and OpenMP variants.
+
+To build a local OpFlow package, install ``conda-build`` and run from the checkout:
+
+.. code-block:: bash
+
+    conda build conda/recipe --no-anaconda-upload \
+        --override-channels -c opflow-dev -c conda-forge \
+        --variants '{"mpi": "nompi", "openmp": "off"}'
+
+This builds and tests a local package. It does not publish a release.
+If dependency fixes are not published, build the corresponding recipes from
+``third-party`` first. Add their local channel before ``opflow-dev`` in the
+source dependency installation commands above.
+For local OpFlow package validation, also adjust the ``opflow-dev::`` dependency
+requirements in a temporary recipe copy to use that local channel.
+Adding a channel alone does not override a channel-qualified requirement.
+Validate the installed consumer before publishing corrected packages.
