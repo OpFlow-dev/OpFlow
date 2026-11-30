@@ -43,11 +43,15 @@ The public `opflow-dev` OpFlow packages still have known migration defects.
 The following commands require a corrected release that has passed the installed-consumer checks.
 Until publication, follow the [source-build instructions](doc/00_Overview/installation.rst) with validated dependencies or locally rebuilt packages.
 
+The commands below use Linux x86_64 compiler packages.
+On Apple Silicon, replace `gcc_linux-64 gxx_linux-64` with `clang_osx-arm64 clangxx_osx-arm64` in both commands.
+Activate the environment after installation to set `CC` and `CXX` to the Conda compilers.
+
 For a package without MPI or OpenMP:
 
 ```bash
 conda create -n opflow --override-channels -c opflow-dev -c conda-forge \
-    'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+    'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64
 conda activate opflow
 ```
 
@@ -55,7 +59,7 @@ For Open MPI with OpenMP, use a separate environment:
 
 ```bash
 conda create -n opflow-mpi --override-channels -c opflow-dev -c conda-forge \
-    'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+    'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64
 conda activate opflow-mpi
 ```
 

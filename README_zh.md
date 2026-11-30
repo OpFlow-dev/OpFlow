@@ -34,11 +34,15 @@ OpFlow 在 Linux 和 macOS 上需要支持 C++26 的编译器、匹配的 C++ �
 以下命令以修复版本已发布且通过安装后消费者检查为前提。
 在发布完成前，请按[源码构建指南](doc/00_Overview/installation.rst)使用已验证的依赖或本地重建的包。
 
+以下命令使用 Linux x86_64 的编译器包。
+在 Apple Silicon 上，请将两条命令中的 `gcc_linux-64 gxx_linux-64` 替换为 `clang_osx-arm64 clangxx_osx-arm64`。
+安装完成后激活环境，使 `CC` 和 `CXX` 指向 Conda 编译器。
+
 安装不启用 MPI 和 OpenMP 的包：
 
 ```bash
 conda create -n opflow --override-channels -c opflow-dev -c conda-forge \
-    'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+    'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64
 conda activate opflow
 ```
 
@@ -46,7 +50,7 @@ conda activate opflow
 
 ```bash
 conda create -n opflow-mpi --override-channels -c opflow-dev -c conda-forge \
-    'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+    'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64
 conda activate opflow-mpi
 ```
 
