@@ -42,12 +42,8 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
         return handler->solve();
     }
 
-    template <SemiStructSolverType type =
 #ifdef OPFLOW_HYPRE_HAS_SSTRUCT_FAC
-                      SemiStructSolverType::FAC,
-#else
-                      SemiStructSolverType::PCG,
-#endif
+    template <SemiStructSolverType type = SemiStructSolverType::FAC,
               SemiStructSolverType pType = SemiStructSolverType::None, typename F,
               SemiStructuredFieldExprType T>
     auto Solve(const F& func, T&& target,
@@ -64,6 +60,17 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
             return handler.solve();
         }
     }
+
+#else
+    template <SemiStructSolverType type = SemiStructSolverType::PCG,
+              SemiStructSolverType pType = SemiStructSolverType::None, typename F,
+              SemiStructuredFieldExprType T>
+    auto Solve(const F&, T&&) {
+        static_assert(sizeof(T) == 0,
+                      "CartAMR Solve requires HYPRE SStruct FAC support. "
+                      "The PCG fallback is not implemented.");
+    }
+#endif
 
     template <typename S, typename F, FieldExprType T>
     auto Solve(F && func, T && target, auto&& indexer, IJSolverParams<S> params = IJSolverParams<S> {}) {
