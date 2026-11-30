@@ -11,7 +11,7 @@ import sys
 from typing import Dict, List
 
 RUNNER_BY_PLATFORM = {
-    "osx-arm64": "macos-14",
+    "osx-arm64": "macos-26",
     "linux-64": "ubuntu-24.04",
 }
 
@@ -121,7 +121,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--platforms",
-        default="linux-64",
+        default="linux-64,osx-arm64",
         help="Comma-separated conda platform subdirs, e.g. osx-arm64,linux-64",
     )
     parser.add_argument(

@@ -12,15 +12,17 @@
 
 project(OpFlow_Core_Benchmarks)
 
-add_bench(UniFieldAssign UniFieldAssign.cpp)
+if (OPFLOW_WITH_OPENMP)
+    add_bench(UniFieldAssign UniFieldAssign.cpp)
 
-add_bench(AMRFieldAssign AMRFieldAssign.cpp)
+    add_bench(AMRFieldAssign AMRFieldAssign.cpp)
 
-add_bench(AMRMeshBuild AMRMeshBuild.cpp)
+    add_bench(AMRMeshBuild AMRMeshBuild.cpp)
 
-add_bench(AMRFieldInit AMRFieldInit.cpp)
+    add_bench(AMRFieldInit AMRFieldInit.cpp)
 
-add_bench(LaplaceOp LaplaceOp.cpp)
+    add_bench(LaplaceOp LaplaceOp.cpp)
+endif ()
 
 add_bench(EqnSolve EqnSolve.cpp)
 

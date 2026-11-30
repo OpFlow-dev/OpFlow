@@ -1,5 +1,9 @@
 {% set name = "opflow" %}
-{% set version = "0.4.0" %}
+{% set version_header = "../../include/Version" %}
+{% set version_major = load_file_regex(load_file=version_header, regex_pattern='OPFLOW_VERSION_MAJOR ([0-9]+)', from_recipe_dir=True).group(1) %}
+{% set version_minor = load_file_regex(load_file=version_header, regex_pattern='OPFLOW_VERSION_MINOR ([0-9]+)', from_recipe_dir=True).group(1) %}
+{% set version_patch = load_file_regex(load_file=version_header, regex_pattern='OPFLOW_VERSION_PATCH ([0-9]+)', from_recipe_dir=True).group(1) %}
+{% set version = version_major ~ "." ~ version_minor ~ "." ~ version_patch %}
 {% set mpi = mpi or "nompi" %}
 {% set mpi_pkg = "mpi_serial" if mpi == "nompi" else mpi %}
 {% set openmp = openmp or "off" %}
@@ -27,7 +31,7 @@ requirements:
     - {{ mpi }}  # [mpi != 'nompi']
     - llvm-openmp  # [osx and openmp == 'on']
     - spdlog
-    - tbb
+    - tbb-devel
     - opflow-dev::amgcl
     - opflow-dev::hypre * mpi_{{ mpi }}_openmp_{{ openmp }}_*
     - opflow-dev::tecio  # [mpi == 'nompi']
@@ -40,7 +44,7 @@ requirements:
     - {{ mpi }}  # [mpi != 'nompi']
     - llvm-openmp  # [osx and openmp == 'on']
     - spdlog
-    - tbb
+    - tbb-devel
     - opflow-dev::amgcl
     - opflow-dev::hypre * mpi_{{ mpi }}_openmp_{{ openmp }}_*
     - opflow-dev::tecio  # [mpi == 'nompi']
@@ -51,6 +55,7 @@ requirements:
 
 test:
   requires:
+    - {{ compiler('c') }}
     - {{ compiler('cxx') }}
     - cmake >=4.0.2
     - ninja
@@ -58,8 +63,10 @@ test:
     - test/CMakeLists.txt
     - test/main.cpp
   commands:
-      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/cmake -S test -B build_test -G Ninja  # [unix]
+      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/cmake -S test -B build_test -G Ninja -DOPFLOW_EXPECTED_VERSION={{ version }}  # [unix]
       - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/cmake --build build_test  # [unix]
+      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ./build_test/opflow_smoke 1  # [unix and mpi == 'nompi']
+      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/mpiexec -n 2 ./build_test/opflow_smoke 2  # [unix and mpi != 'nompi']
 
 about:
   home: https://github.com/OpFlow-dev/OpFlow
