@@ -68,7 +68,7 @@ install_specs=(
   "c-compiler"
   "cxx-compiler"
   "spdlog"
-  "tbb"
+  "tbb-devel"
   "${owner}::amgcl"
   "vtk"
   "benchmark"
