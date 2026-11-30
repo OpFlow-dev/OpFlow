@@ -71,7 +71,7 @@ install_specs=(
   "vtk"
   "benchmark"
   "gtest"
-  "${owner}::hypre * mpi_${mpi}_openmp_${openmp}_*"
+  "${owner}::hypre 2.33.0 mpi_${mpi}_openmp_${openmp}_*"
 )
 
 if [[ "$(uname -s)" == "Darwin" ]]; then

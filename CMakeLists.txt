@@ -211,8 +211,8 @@ set(CMAKE_REQUIRED_LIBRARIES HYPRE::HYPRE)
 check_c_source_compiles(
     "#include <HYPRE_sstruct_ls.h>
 int main(void) {
-    (void)(&HYPRE_SStructFACCreate);
-    return 0;
+    HYPRE_SStructSolver solver;
+    return HYPRE_SStructFACCreate(0, &solver);
 }
 "
     OPFLOW_HYPRE_HAS_SSTRUCT_FAC)

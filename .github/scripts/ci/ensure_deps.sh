@@ -91,7 +91,7 @@ else
   check_spec "hdf5 * mpi_openmpi*"
 fi
 
-check_spec "${owner}::hypre * mpi_${mpi}_openmp_${openmp}_*"
+check_spec "${owner}::hypre 2.33.0 mpi_${mpi}_openmp_${openmp}_*"
 
 if [[ "$openmp" == "on" && "$(uname -s)" == "Darwin" ]]; then
   check_spec "llvm-openmp"
