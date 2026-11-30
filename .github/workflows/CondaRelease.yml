@@ -124,6 +124,8 @@ jobs:
           cmake --build consumer
           if [[ "$MPI_VARIANT" == nompi ]]; then
             consumer/opflow_smoke 1
+          elif [[ "$RUNNER_OS" == Linux ]]; then
+            OMPI_MCA_pml=ob1 OMPI_MCA_btl=self,sm,tcp mpiexec -n 2 consumer/opflow_smoke 2
           else
             mpiexec -n 2 consumer/opflow_smoke 2
           fi
