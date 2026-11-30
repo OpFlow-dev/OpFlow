@@ -12,6 +12,8 @@
 
 project(OpFlow_DataStructure_Benchmarks)
 
-add_bench(StencilPad StencilPad.cpp)
+if (OPFLOW_WITH_OPENMP)
+    add_bench(StencilPad StencilPad.cpp)
+endif ()
 
 add_bench(ArrayType ArrayType.cpp)

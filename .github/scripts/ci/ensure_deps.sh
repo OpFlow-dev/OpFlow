@@ -74,7 +74,7 @@ check_spec() {
 check_spec "cmake >=4.0.2"
 check_spec "ninja"
 check_spec "spdlog"
-check_spec "tbb"
+check_spec "tbb-devel"
 check_spec "${owner}::amgcl"
 check_spec "vtk"
 check_spec "benchmark"
