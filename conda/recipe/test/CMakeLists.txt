@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
+if(CMAKE_HOST_APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "13.3" CACHE STRING "Minimum macOS version for the installed consumer")
+endif()
 project(opflow_consumer LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 26)
