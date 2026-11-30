@@ -65,8 +65,6 @@ install_specs=(
   "cmake >=4.0.2"
   "ninja"
   "pkg-config"
-  "c-compiler"
-  "cxx-compiler"
   "spdlog"
   "tbb-devel"
   "${owner}::amgcl"
@@ -75,6 +73,12 @@ install_specs=(
   "gtest"
   "${owner}::hypre * mpi_${mpi}_openmp_${openmp}_*"
 )
+
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  install_specs+=("clang_osx-arm64" "clangxx_osx-arm64")
+else
+  install_specs+=("c-compiler" "cxx-compiler")
+fi
 
 if [[ "$mpi" == "nompi" ]]; then
   install_specs+=(
@@ -175,6 +179,14 @@ cmake_args=(
   -DOPFLOW_WITH_OPENMP="$opflow_with_openmp"
   -DOPFLOW_WITH_HDF5=ON
 )
+
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  cmake_args+=(
+    -DCMAKE_C_COMPILER="${CC:?Conda did not activate a C compiler}"
+    -DCMAKE_CXX_COMPILER="${CXX:?Conda did not activate a C++ compiler}"
+    "-DCMAKE_OSX_SYSROOT=${CONDA_BUILD_SYSROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
+  )
+fi
 
 if [[ "$mpi" != "nompi" ]]; then
   cmake_args+=(

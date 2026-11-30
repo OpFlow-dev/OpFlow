@@ -52,6 +52,10 @@ bash .github/scripts/ci/ensure_deps.sh \
 variants="{mpi: ${mpi}, openmp: ${openmp}}"
 
 echo "Building conda package with variants: $variants"
+if [[ "${GITHUB_ACTIONS:-}" == "true" && "${RUNNER_OS:-}" == "Linux" && "$mpi" == "openmpi" ]]; then
+  export OMPI_MCA_pml=ob1
+  export OMPI_MCA_btl=self,sm,tcp
+fi
 conda build conda/recipe \
   --override-channels \
   -c "$owner" \
