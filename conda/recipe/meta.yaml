@@ -27,7 +27,7 @@ requirements:
     - {{ mpi }}  # [mpi != 'nompi']
     - llvm-openmp  # [osx and openmp == 'on']
     - spdlog
-    - tbb
+    - tbb-devel
     - opflow-dev::amgcl
     - opflow-dev::hypre * mpi_{{ mpi }}_openmp_{{ openmp }}_*
     - opflow-dev::tecio  # [mpi == 'nompi']
@@ -40,7 +40,7 @@ requirements:
     - {{ mpi }}  # [mpi != 'nompi']
     - llvm-openmp  # [osx and openmp == 'on']
     - spdlog
-    - tbb
+    - tbb-devel
     - opflow-dev::amgcl
     - opflow-dev::hypre * mpi_{{ mpi }}_openmp_{{ openmp }}_*
     - opflow-dev::tecio  # [mpi == 'nompi']
