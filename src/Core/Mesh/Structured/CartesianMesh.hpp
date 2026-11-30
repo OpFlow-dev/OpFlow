@@ -189,9 +189,7 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                 for (std::size_t j = 0; j + 1 < coarse_x.size(); ++j) {
                     x[ratio * j] = coarse_x[j];
                     const auto spacing = (coarse_x[j + 1] - coarse_x[j]) / ratio;
-                    for (auto k = 1; k < ratio; ++k) {
-                        x[ratio * j + k] = coarse_x[j] + k * spacing;
-                    }
+                    for (auto k = 1; k < ratio; ++k) { x[ratio * j + k] = coarse_x[j] + k * spacing; }
                 }
                 x.back() = coarse_x.back();
                 mesh._dx[i].resize(x.size() - 1);

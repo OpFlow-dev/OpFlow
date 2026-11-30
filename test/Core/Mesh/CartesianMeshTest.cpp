@@ -128,9 +128,7 @@ TEST(CartesianMeshTest, RefinePaddedNonuniformMesh) {
     EXPECT_EQ(fine.x(0, fine.getEndOf(0) - 1), 1.);
 
     const auto& ext = coarse.getExtRange();
-    for (int i = ext.start[0]; i < ext.end[0]; ++i) {
-        EXPECT_EQ(fine.x(0, i * ratio), coarse.x(0, i));
-    }
+    for (int i = ext.start[0]; i < ext.end[0]; ++i) { EXPECT_EQ(fine.x(0, i * ratio), coarse.x(0, i)); }
     for (int i = ext.start[0]; i < ext.end[0] - 1; ++i) {
         const auto spacing = coarse.dx(0, i) / ratio;
         EXPECT_EQ(fine.x(0, i * ratio + 1), coarse.x(0, i) + spacing);
