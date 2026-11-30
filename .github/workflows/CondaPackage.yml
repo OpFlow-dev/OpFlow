@@ -26,6 +26,14 @@ on:
         description: 'Comma-separated conda platforms (e.g. osx-arm64,linux-64)'
         required: false
         default: linux-64
+  workflow_call:
+    inputs:
+      platforms:
+        type: string
+        required: true
+    outputs:
+      package_matrix:
+        value: ${{ jobs.matrix.outputs.package_matrix }}
 
 concurrency:
   # Include event name so push and pull_request runs do not cancel each other.
@@ -48,12 +56,12 @@ jobs:
 
       - name: Generate matrix
         id: generate
+        env:
+          PLATFORMS: ${{ inputs.platforms || env.CI_CONDA_PLATFORMS }}
         run: |
-          # Keep variant logic in one place: .github/scripts/ci/generate_matrix.py
-          platforms="${{ github.event.inputs.platforms || env.CI_CONDA_PLATFORMS }}"
           python3 .github/scripts/ci/generate_matrix.py \
             --mode package \
-            --platforms "$platforms" \
+            --platforms "$PLATFORMS" \
             --github-output "$GITHUB_OUTPUT"
 
   package:
