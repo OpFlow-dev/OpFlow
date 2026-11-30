@@ -183,23 +183,30 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
 
         auto& refine(int ratio) {
             for (auto i = 0; i < dim; ++i) {
-                std::vector<Real> x(ratio * (mesh._dims[i] - 1) + 1);
-                x[0] = mesh._x[i][0];
-                for (auto j = 0; j < mesh._dims[i] - 1; ++j) {
-                    for (auto k = 1; k <= ratio; ++k)
-                        x[ratio * j + k] = mesh._x[i][j] + mesh._dx[i][j] / ratio * k;
+                // Subdivide all intervals, including padding, and preserve every coarse node.
+                const auto& coarse_x = mesh._x[i];
+                std::vector<Real> x(ratio * (coarse_x.size() - 1) + 1);
+                for (std::size_t j = 0; j + 1 < coarse_x.size(); ++j) {
+                    x[ratio * j] = coarse_x[j];
+                    const auto spacing = (coarse_x[j + 1] - coarse_x[j]) / ratio;
+                    for (auto k = 1; k < ratio; ++k) { x[ratio * j + k] = coarse_x[j] + k * spacing; }
                 }
-                mesh._dims[i] = x.size();
-                mesh._x[i] = x;
+                x.back() = coarse_x.back();
                 mesh._dx[i].resize(x.size() - 1);
                 mesh._idx[i].resize(x.size() - 1);
-                for (auto j = 0; j < mesh._dims[i] - 1; ++j) {
-                    mesh._dx[i][j] = mesh._x[i][j + 1] - mesh._x[i][j];
+                for (std::size_t j = 0; j + 1 < x.size(); ++j) {
+                    mesh._dx[i][j] = x[j + 1] - x[j];
                     mesh._idx[i][j] = 1. / mesh._dx[i][j];
                 }
+                mesh._x[i] = std::move(x);
                 mesh._range.start[i] *= ratio;
                 mesh._range.end[i] = (mesh._range.end[i] - 1) * ratio + 1;
+                mesh._ext_range.start[i] *= ratio;
+                mesh._ext_range.end[i] = (mesh._ext_range.end[i] - 1) * ratio + 1;
+                mesh._dims[i] = mesh._range.end[i] - mesh._range.start[i];
             }
+            mesh._range.reValidPace();
+            mesh._ext_range.reValidPace();
             return *this;
         }
 
