@@ -51,6 +51,7 @@ requirements:
 
 test:
   requires:
+    - {{ compiler('c') }}
     - {{ compiler('cxx') }}
     - cmake >=4.0.2
     - ninja
@@ -58,8 +59,10 @@ test:
     - test/CMakeLists.txt
     - test/main.cpp
   commands:
-      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/cmake -S test -B build_test -G Ninja  # [unix]
+      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/cmake -S test -B build_test -G Ninja -DOPFLOW_EXPECTED_VERSION={{ version }}  # [unix]
       - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/cmake --build build_test  # [unix]
+      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ./build_test/opflow_smoke 1  # [unix and mpi == 'nompi']
+      - DYLD_FALLBACK_LIBRARY_PATH="${PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" ${PREFIX}/bin/mpiexec -n 2 ./build_test/opflow_smoke 2  # [unix and mpi != 'nompi']
 
 about:
   home: https://github.com/OpFlow-dev/OpFlow
