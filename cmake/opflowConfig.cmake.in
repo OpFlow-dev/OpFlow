@@ -45,7 +45,8 @@ endif()
 if(OPFLOW_WITH_MPI)
     find_dependency(MPI REQUIRED)
 endif()
-find_dependency(HYPRE CONFIG REQUIRED)
+# A FAC-enabled export must resolve the same HYPRE API as the source build.
+find_dependency(HYPRE @OPFLOW_HYPRE_DEPENDENCY_VERSION@ CONFIG REQUIRED)
 
 # TecIO (serial or MPI)
 if(OPFLOW_WITH_MPI)

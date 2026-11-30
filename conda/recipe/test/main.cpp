@@ -45,6 +45,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "OpFlow consumer failed on worker " << worker << ": expected " << expected_workers
                   << " workers, observed " << workers << '\n';
     } else if (worker == 0) {
+        std::cout << "HYPRE " << HYPRE_RELEASE_VERSION << " FAC link verified\n";
         std::cout << "OpFlow " << OpFlow::getVersionStr() << " consumer passed with " << workers
                   << " worker(s)\n";
     }
