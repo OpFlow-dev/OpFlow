@@ -31,7 +31,8 @@ int main(int argc, char** argv) {
                      .setBC(1, DimPos::end, BCType::Dirc, 0.)
                      .build();
     u = 0.;
-    auto equation = [](auto&& e) { return -d2x<D2SecondOrderCentered>(e) - d2y<D2SecondOrderCentered>(e) == 1.; };
+    auto equation
+            = [](auto&& e) { return -d2x<D2SecondOrderCentered>(e) - d2y<D2SecondOrderCentered>(e) == 1.; };
 #if AMR_CALL_FORM == 0
     Solve(equation, u);
 #elif AMR_CALL_FORM == 1

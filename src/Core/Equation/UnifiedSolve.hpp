@@ -70,8 +70,8 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                                       "The PCG fallback is not implemented.");
     }
 
-    template <SemiStructSolverType type, SemiStructSolverType pType = SemiStructSolverType::None,
-              typename F, SemiStructuredFieldExprType T>
+    template <SemiStructSolverType type, SemiStructSolverType pType = SemiStructSolverType::None, typename F,
+              SemiStructuredFieldExprType T>
     auto Solve(const F& func, T&& target, const SemiStructSolverParams<type>&) {
         return Solve<type, pType>(func, std::forward<T>(target));
     }
