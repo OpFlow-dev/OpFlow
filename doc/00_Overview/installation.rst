@@ -57,6 +57,12 @@ Create a ``CMakeLists.txt`` next to your application's ``main.cpp``:
     add_executable(my_opflow_app main.cpp)
     target_link_libraries(my_opflow_app PRIVATE opflow::opflow)
 
+When selecting a macOS deployment target on Apple Silicon, use
+``-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3`` or a newer target.
+The Conda libc++ floating-point ``std::to_chars`` implementation requires macOS
+13.3. A native build's default deployment target may already meet this requirement.
+Set the deployment target before ``project()`` if you set it in CMake code.
+
 Enable C because dependency discovery includes the HDF5 C library.
 Disable module scanning for the header-only build.
 With the Conda environment active, configure and build your application:
