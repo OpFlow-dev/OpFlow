@@ -11,7 +11,7 @@ import sys
 from typing import Dict, List
 
 RUNNER_BY_PLATFORM = {
-    "osx-arm64": "macos-14",
+    "osx-arm64": "macos-26",
     "linux-64": "ubuntu-24.04",
 }
 
