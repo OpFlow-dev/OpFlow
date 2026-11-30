@@ -66,9 +66,8 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
               SemiStructSolverType pType = SemiStructSolverType::None, typename F,
               SemiStructuredFieldExprType T>
     auto Solve(const F&, T&&) {
-        static_assert(sizeof(T) == 0,
-                      "CartAMR Solve requires HYPRE SStruct FAC support. "
-                      "The PCG fallback is not implemented.");
+        static_assert(sizeof(T) == 0, "CartAMR Solve requires HYPRE SStruct FAC support. "
+                                      "The PCG fallback is not implemented.");
     }
 #endif
 
