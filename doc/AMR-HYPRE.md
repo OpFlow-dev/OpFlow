@@ -4,7 +4,7 @@ OpFlow's `CartAMRField` equation handler requires HYPRE SStruct FAC for both com
 
 The AMR examples are enabled only when CMake detects FAC. Their Poisson case explicitly selects FAC, and the handler uses FAC operations to clear covered coarse cells and connect refinement levels. Removing the example guard or selecting PCG does not replace those operations.
 
-`AMRNoFACDiagnostic` compiles a two-level AMR Poisson call and checks that the compiler reports the missing capability. Run it after configuring with `OPFLOW_BUILD_TESTS=ON` and a HYPRE build without FAC:
+`AMRNoFACDiagnostic` compiles a two-level AMR Poisson call and checks that the compiler reports the missing capability. Run it after configuring with `OPFLOW_BUILD_TESTS=ON`, `OPFLOW_ENABLE_MODULE=OFF`, and a HYPRE build without FAC:
 
 ```sh
 ctest --test-dir build -R '^AMRNoFACDiagnostic$' --output-on-failure

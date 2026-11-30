@@ -46,8 +46,11 @@ add_gmock_mpi(MPITest 16 ${CMAKE_CURRENT_LIST_DIR}/Parallel/MPITest.cpp)
 
 # Equation
 if (NOT OPFLOW_HYPRE_HAS_SSTRUCT_FAC AND NOT OPFLOW_ENABLE_MODULE)
-    add_executable(AMRNoFACCompileProbe EXCLUDE_FROM_ALL Equation/AMRNoFACTest.cpp)
-    target_link_libraries(AMRNoFACCompileProbe PRIVATE opflow::opflow)
+    foreach(call_form RANGE 0 5)
+        add_executable(AMRNoFACCompileProbe${call_form} EXCLUDE_FROM_ALL Equation/AMRNoFACTest.cpp)
+        target_compile_definitions(AMRNoFACCompileProbe${call_form} PRIVATE AMR_CALL_FORM=${call_form})
+        target_link_libraries(AMRNoFACCompileProbe${call_form} PRIVATE opflow::opflow)
+    endforeach()
     add_test(NAME AMRNoFACDiagnostic
             COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${CMAKE_BINARY_DIR} -DCONFIG=$<CONFIG>
                     -P ${CMAKE_CURRENT_LIST_DIR}/Equation/CheckAMRNoFAC.cmake)

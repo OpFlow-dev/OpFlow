@@ -2,6 +2,10 @@
 
 using namespace OpFlow;
 
+#if AMR_CALL_FORM == 2 || AMR_CALL_FORM == 3
+SemiStructSolverParams<SemiStructSolverType::PCG>& unimplementedPCGParams();
+#endif
+
 int main(int argc, char** argv) {
     EnvironmentGardian environment(&argc, &argv);
     using Mesh = CartesianAMRMesh<Meta::int_<2>>;
@@ -27,5 +31,20 @@ int main(int argc, char** argv) {
                      .setBC(1, DimPos::end, BCType::Dirc, 0.)
                      .build();
     u = 0.;
-    Solve([](auto&& e) { return -d2x<D2SecondOrderCentered>(e) - d2y<D2SecondOrderCentered>(e) == 1.; }, u);
+    auto equation = [](auto&& e) { return -d2x<D2SecondOrderCentered>(e) - d2y<D2SecondOrderCentered>(e) == 1.; };
+#if AMR_CALL_FORM == 0
+    Solve(equation, u);
+#elif AMR_CALL_FORM == 1
+    Solve<SemiStructSolverType::PCG>(equation, u);
+#elif AMR_CALL_FORM == 2
+    Solve<SemiStructSolverType::PCG>(equation, u, unimplementedPCGParams());
+#elif AMR_CALL_FORM == 3
+    Solve<SemiStructSolverType::PCG>(equation, u, unimplementedPCGParams(),
+                                     SemiStructSolverParams<SemiStructSolverType::None> {});
+#elif AMR_CALL_FORM == 4
+    Solve(equation, u, SemiStructSolverParams<SemiStructSolverType::None> {});
+#elif AMR_CALL_FORM == 5
+    Solve(equation, u, SemiStructSolverParams<SemiStructSolverType::None> {},
+          SemiStructSolverParams<SemiStructSolverType::None> {});
+#endif
 }
