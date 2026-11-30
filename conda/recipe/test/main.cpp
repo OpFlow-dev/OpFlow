@@ -36,8 +36,8 @@ int main(int argc, char* argv[]) {
     HYPRE_Int hypre_version = 0;
     const auto hypre_status = HYPRE_VersionNumber(nullptr, nullptr, nullptr, &hypre_version);
     if (fac_create == nullptr || hypre_status != 0 || hypre_version != HYPRE_RELEASE_NUMBER) {
-        std::cerr << "Expected HYPRE 2.33.0 with FAC on worker " << worker
-                  << ", observed release number " << hypre_version << '\n';
+        std::cerr << "Expected HYPRE 2.33.0 with FAC on worker " << worker << ", observed release number "
+                  << hypre_version << '\n';
         passed = false;
     }
 
