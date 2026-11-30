@@ -35,7 +35,7 @@ on:
         # Manual override for matrix platforms, e.g. "linux-64,osx-arm64".
         description: 'Comma-separated conda platforms (e.g. osx-arm64,linux-64)'
         required: false
-        default: linux-64
+        default: linux-64,osx-arm64
 
 concurrency:
   # Include event name so push and pull_request runs do not cancel each other.
@@ -44,7 +44,7 @@ concurrency:
 
 env:
   # Default platforms for automatic triggers (push/pull_request).
-  CI_CONDA_PLATFORMS: linux-64
+  CI_CONDA_PLATFORMS: linux-64,osx-arm64
 
 jobs:
   matrix:
