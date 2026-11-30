@@ -38,14 +38,17 @@ if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
     if(_opflow_git_result EQUAL 0 AND _opflow_git_hash MATCHES "^[0-9a-f]+$")
         string(APPEND OPFLOW_VERSION_STRING " - ${_opflow_git_hash}")
         execute_process(
-            COMMAND "${GIT_EXECUTABLE}" diff-index --quiet HEAD --
+            COMMAND "${GIT_EXECUTABLE}" --no-optional-locks status --porcelain=v1 --untracked-files=no
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-            RESULT_VARIABLE _opflow_git_changes
+            RESULT_VARIABLE _opflow_git_status_result
+            OUTPUT_VARIABLE _opflow_git_status
             ERROR_QUIET)
-        if(_opflow_git_changes EQUAL 0)
-            string(APPEND OPFLOW_VERSION_STRING " - CLEAN")
-        elseif(_opflow_git_changes EQUAL 1)
-            string(APPEND OPFLOW_VERSION_STRING " - DIRTY")
+        if(_opflow_git_status_result EQUAL 0)
+            if(_opflow_git_status STREQUAL "")
+                string(APPEND OPFLOW_VERSION_STRING " - CLEAN")
+            else()
+                string(APPEND OPFLOW_VERSION_STRING " - DIRTY")
+            endif()
         endif()
     endif()
 endif()
