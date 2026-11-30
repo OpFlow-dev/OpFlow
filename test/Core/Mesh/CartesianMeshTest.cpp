@@ -105,6 +105,58 @@ TEST(CartesianMeshTest, SetMeshPointsByNumber) {
     }
 }
 
+TEST(CartesianMeshTest, RefinePaddedNonuniformMesh) {
+    constexpr int ratio = 2;
+    const auto coarse = MeshBuilder<Mesh1>()
+                                .newMesh(3)
+                                .setStart(std::array {-1})
+                                .setPadWidth(1)
+                                .setExtMode(MeshExtMode::Symm)
+                                .setMeshOfDim(0, [](int i) { return (i + 1) * (i + 1) / 4.; })
+                                .build();
+    const auto fine = MeshBuilder<Mesh1>().newMesh(coarse).refine(ratio).build();
+
+    EXPECT_EQ(fine.getStartOf(0), -2);
+    EXPECT_EQ(fine.getEndOf(0), 3);
+    EXPECT_EQ(fine.getDimOf(0), 5);
+    ASSERT_EQ(fine.getExtRange().start[0], -4);
+    ASSERT_EQ(fine.getExtRange().end[0], 5);
+    ASSERT_EQ(fine._x[0].size(), 9);
+    ASSERT_EQ(fine._dx[0].size(), 8);
+    ASSERT_EQ(fine._idx[0].size(), 8);
+    EXPECT_EQ(fine.x(0, fine.getStartOf(0)), 0.);
+    EXPECT_EQ(fine.x(0, fine.getEndOf(0) - 1), 1.);
+
+    const auto& ext = coarse.getExtRange();
+    for (int i = ext.start[0]; i < ext.end[0]; ++i) {
+        EXPECT_EQ(fine.x(0, i * ratio), coarse.x(0, i));
+    }
+    for (int i = ext.start[0]; i < ext.end[0] - 1; ++i) {
+        const auto spacing = coarse.dx(0, i) / ratio;
+        EXPECT_EQ(fine.x(0, i * ratio + 1), coarse.x(0, i) + spacing);
+        for (int k = 0; k < ratio; ++k) {
+            EXPECT_EQ(fine.dx(0, i * ratio + k), spacing);
+            EXPECT_EQ(fine.idx(0, i * ratio + k), OpFlow::Real {1} / spacing);
+        }
+    }
+}
+
+TEST(CartesianMeshTest, RefineUnpaddedMeshWithNonzeroStart) {
+    const auto coarse = MeshBuilder<Mesh1>()
+                                .newMesh(5)
+                                .setStart(std::array {2})
+                                .setPadWidth(0)
+                                .setMeshOfDim(0, 0., 1.)
+                                .build();
+    const auto fine = MeshBuilder<Mesh1>().newMesh(coarse).refine(2).build();
+
+    EXPECT_EQ(fine.getStartOf(0), 4);
+    EXPECT_EQ(fine.getEndOf(0), 13);
+    ASSERT_EQ(fine.getExtRange(), fine.getRange());
+    EXPECT_EQ(fine.x(0, 4), 0.);
+    EXPECT_EQ(fine.x(0, 12), 1.);
+}
+
 TEST(CartesianMeshTest, SymmPadding) {
     auto mesh = MeshBuilder<Mesh1>()
                         .newMesh(5)
