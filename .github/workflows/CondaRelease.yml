@@ -1,0 +1,131 @@
+name: Conda Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Upload the tested packages to Anaconda'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opflow-conda-publication
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    uses: ./.github/workflows/CondaPackage.yml
+    with:
+      platforms: linux-64,osx-arm64
+
+  release:
+    name: Check and publish artifacts
+    runs-on: ubuntu-24.04
+    needs: package
+    outputs:
+      verification_matrix: ${{ steps.artifacts.outputs.verification_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: opflow-conda-*
+          path: packages
+
+      - name: Check release artifacts
+        id: artifacts
+        env:
+          PACKAGE_MATRIX: ${{ needs.package.outputs.package_matrix }}
+        run: |
+          printf '%s\n' "$PACKAGE_MATRIX" > matrix.json
+          python3 .github/scripts/ci/conda_release.py release.json collect packages matrix.json
+          jq -c 'map(del(.path)) | {include: .}' release.json \
+            | sed 's/^/verification_matrix=/' >> "$GITHUB_OUTPUT"
+
+      - name: Setup Conda
+        if: inputs.publish
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-variant: Miniforge3
+          miniforge-version: latest
+          channels: conda-forge
+          channel-priority: strict
+          activate-environment: base
+          auto-activate-base: true
+
+      - name: Install the upload tool
+        if: inputs.publish
+        shell: bash -l {0}
+        run: conda create -y -p "$RUNNER_TEMP/conda-upload" --override-channels -c conda-forge 'anaconda-client=1.14.1'
+
+      - name: Upload packages to Anaconda
+        if: inputs.publish
+        shell: bash -l {0}
+        env:
+          ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+        run: conda run -p "$RUNNER_TEMP/conda-upload" python .github/scripts/ci/conda_release.py release.json publish
+
+  verify:
+    name: Verify ${{ matrix.platform }} / MPI${{ matrix.mpi }} / OMP${{ matrix.openmp }}
+    if: inputs.publish
+    needs: release
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.release.outputs.verification_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-variant: Miniforge3
+          miniforge-version: latest
+          channels: opflow-dev,conda-forge
+          channel-priority: strict
+          activate-environment: base
+          auto-activate-base: true
+
+      - name: Install and test the public package
+        shell: bash -l {0}
+        env:
+          PACKAGE_SPEC: ${{ matrix.spec }}
+          EXPECTED_PACKAGE: ${{ matrix.name }}
+          EXPECTED_SHA256: ${{ matrix.sha256 }}
+          EXPECTED_VERSION: ${{ matrix.version }}
+          MPI_VARIANT: ${{ matrix.mpi }}
+          CONDA_LOCAL_REPODATA_TTL: '0'
+        run: |
+          set -eo pipefail
+          case "$RUNNER_OS" in
+            macOS) compilers=(clang_osx-arm64 clangxx_osx-arm64) ;;
+            Linux) compilers=(gcc_linux-64 gxx_linux-64) ;;
+            *) exit 1 ;;
+          esac
+          prefix="$RUNNER_TEMP/opflow-public"
+          for attempt in 1 2 3 4; do
+            if conda create -y -p "$prefix" --override-channels --strict-channel-priority \
+              -c opflow-dev -c conda-forge "$PACKAGE_SPEC" 'cmake>=4.0.2' ninja "${compilers[@]}"; then
+              break
+            fi
+            if [[ "$attempt" == 4 ]]; then
+              exit 1
+            fi
+            sleep 20
+          done
+          conda activate "$prefix"
+          package_record="$CONDA_PREFIX/conda-meta/${EXPECTED_PACKAGE%.conda}.json"
+          jq -e --arg sha "$EXPECTED_SHA256" '.sha256 == $sha' "$package_record"
+          export DYLD_FALLBACK_LIBRARY_PATH="$CONDA_PREFIX/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
+          cmake -S conda/recipe/test -B consumer -G Ninja -DOPFLOW_EXPECTED_VERSION="$EXPECTED_VERSION"
+          cmake --build consumer
+          if [[ "$MPI_VARIANT" == nompi ]]; then
+            consumer/opflow_smoke 1
+          elif [[ "$RUNNER_OS" == Linux ]]; then
+            OMPI_MCA_pml=ob1 OMPI_MCA_btl=self,sm,tcp mpiexec -n 2 consumer/opflow_smoke 2
+          else
+            mpiexec -n 2 consumer/opflow_smoke 2
+          fi
