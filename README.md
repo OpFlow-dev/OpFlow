@@ -36,27 +36,38 @@ OpFlow makes the algorithm, data structure and execution scheduler fully decoupl
 
 ## Quick start
 
-0. Install all dependencies:
+OpFlow requires C++26, a matching C++ standard library, and CMake 4.0.2 or newer on Linux or macOS.
+Dependencies come from Conda. HDF5 and VTK I/O are always enabled.
 
-- Linux: (Ubuntu for example)
+The public `opflow-dev` OpFlow packages still have known migration defects.
+The following commands require a corrected release that has passed the installed-consumer checks.
+Until publication, follow the [source-build instructions](doc/00_Overview/installation.rst) with validated dependencies or locally rebuilt packages.
+
+For a package without MPI or OpenMP:
+
 ```bash
-sudo apt install -y gcc-10 g++-10
+conda create -n opflow --override-channels -c opflow-dev -c conda-forge \
+    'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+conda activate opflow
 ```
-- macOS: (using Homebrew)
+
+For Open MPI with OpenMP, use a separate environment:
+
 ```bash
-brew install gcc
+conda create -n opflow-mpi --override-channels -c opflow-dev -c conda-forge \
+    'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+conda activate opflow-mpi
 ```
-1. Configure
-```bash
-mkdir build && cd build && cmake -DCMAKE_C_COMPILER=gcc-10 -DCMAKE_CXX_COMPILER=g++-10 -DOPFLOW_BUILD_EXAMPLES=ON ..
-```
-2. Build & Run
-```bash
-cmake --build . -t CONV1D && ./examples/CONV1D/CONV1D
-```
+
+Link your CMake application to `opflow::opflow` with `find_package(opflow CONFIG REQUIRED)`.
+The [installation guide](doc/00_Overview/installation.rst) includes the complete consumer configuration,
+source builds, example commands, and variant requirements.
+
 ## Installation
 
-Please refer to the documentation for installation instructions.
+Maintain dependency recipes in [OpFlow-dev/third-party](https://github.com/OpFlow-dev/third-party).
+The local OpFlow package recipe is in [conda/recipe](conda/recipe).
+See the [installation guide](doc/00_Overview/installation.rst) to build and test a local package before publication.
 
 
 ## Acknowledgement
