@@ -19,12 +19,15 @@ Install a Conda package
 
 Create an environment with the ``opflow-dev`` and ``conda-forge`` channels.
 Keep the compiler, MPI implementation, and dependencies in the same environment.
+The commands below use Linux x86_64 compiler packages. On Apple Silicon, replace
+``gcc_linux-64 gxx_linux-64`` with ``clang_osx-arm64 clangxx_osx-arm64`` in both commands.
+Activate the environment after installation to set ``CC`` and ``CXX`` to the Conda compilers.
 For a build without MPI or OpenMP, run:
 
 .. code-block:: bash
 
     conda create -n opflow --override-channels -c opflow-dev -c conda-forge \
-        'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+        'opflow=*=mpi_nompi_openmp_off_*' 'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64
     conda activate opflow
 
 For Open MPI with OpenMP, create a separate environment:
@@ -32,7 +35,7 @@ For Open MPI with OpenMP, create a separate environment:
 .. code-block:: bash
 
     conda create -n opflow-mpi --override-channels -c opflow-dev -c conda-forge \
-        'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja c-compiler cxx-compiler
+        'opflow=*=mpi_openmpi_openmp_on_*' 'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64
     conda activate opflow-mpi
 
 The recipe supports ``nompi`` and ``openmpi``, each with ``openmp_on`` or
@@ -70,7 +73,8 @@ With the Conda environment active, configure and build your application:
 .. code-block:: bash
 
     cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
-        -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX"
+        -DCMAKE_C_COMPILER="${CC:?Activate the Conda compiler environment}" \
+        -DCMAKE_CXX_COMPILER="${CXX:?Activate the Conda compiler environment}"
     cmake --build build
 
 For Open MPI, replace the compiler arguments with
@@ -85,19 +89,24 @@ Build and install from source
 The source build uses dependencies from the active Conda environment.
 It does not download or build vendored dependencies.
 Install a C++26 toolchain and all required dependencies before configuration.
+The commands below use Linux x86_64 compiler packages. On Apple Silicon, replace
+``gcc_linux-64 gxx_linux-64`` with ``clang_osx-arm64 clangxx_osx-arm64`` in both
+source dependency commands. Activate the environment after installation so
+``CC`` and ``CXX`` select the Conda compilers.
 For a source build without MPI or OpenMP, run:
 
 .. code-block:: bash
 
     conda create -n opflow-src --override-channels -c opflow-dev -c conda-forge \
-        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb-devel amgcl vtk \
+        'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64 spdlog tbb-devel amgcl vtk \
         'hypre=*=mpi_nompi_openmp_off_*' tecio 'hdf5=*=nompi*' 'mpi=*=mpi_serial'
     conda activate opflow-src
     git clone https://github.com/OpFlow-dev/OpFlow.git
     cd OpFlow
     cmake -S . -B build -G Ninja \
         -DCMAKE_PREFIX_PATH="$CONDA_PREFIX" \
-        -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
+        -DCMAKE_C_COMPILER="${CC:?Activate the Conda compiler environment}" \
+        -DCMAKE_CXX_COMPILER="${CXX:?Activate the Conda compiler environment}" \
         -DCMAKE_INSTALL_PREFIX="$CONDA_PREFIX" \
         -DOPFLOW_WITH_MPI=OFF -DOPFLOW_WITH_OPENMP=OFF \
         -DOPFLOW_ENABLE_MODULE=OFF -DOPFLOW_INSTALL=ON
@@ -113,7 +122,7 @@ To build with Open MPI and OpenMP, create the matching dependency environment:
 .. code-block:: bash
 
     conda create -n opflow-src-mpi --override-channels -c opflow-dev -c conda-forge \
-        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb-devel amgcl vtk openmpi \
+        'cmake>=4.0.2' ninja gcc_linux-64 gxx_linux-64 spdlog tbb-devel amgcl vtk openmpi \
         'hypre=*=mpi_openmpi_openmp_on_*' tecio-mpi 'hdf5=*=mpi_openmpi*'
     conda activate opflow-src-mpi
 
