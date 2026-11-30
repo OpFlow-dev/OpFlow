@@ -61,12 +61,33 @@ find_dependency(VTK CONFIG REQUIRED COMPONENTS CommonCore CommonDataModel IOXML)
 if(OPFLOW_WITH_MPI)
     set(HDF5_PREFER_PARALLEL TRUE)
 endif()
-# Prefer HDF5 from the same prefix as this package.
-set(HDF5_ROOT "${PACKAGE_PREFIX_DIR}")
-if(EXISTS "${PACKAGE_PREFIX_DIR}/bin/h5cc")
-    set(HDF5_C_COMPILER_EXECUTABLE "${PACKAGE_PREFIX_DIR}/bin/h5cc")
+# FindHDF5 tries system config packages before prefix-local compiler wrappers.
+if(NOT HDF5_ROOT
+        AND "$ENV{HDF5_ROOT}" STREQUAL ""
+        AND NOT HDF5_DIR
+        AND "$ENV{HDF5_DIR}" STREQUAL "")
+    if(HDF5_C_COMPILER_EXECUTABLE)
+        if(NOT DEFINED HDF5_NO_FIND_PACKAGE_CONFIG_FILE)
+            set(HDF5_NO_FIND_PACKAGE_CONFIG_FILE TRUE)
+            set(_opflow_hdf5_reset_config_search TRUE)
+        endif()
+    else()
+        find_path(_opflow_hdf5_include_dir hdf5.h
+            HINTS "${PACKAGE_PREFIX_DIR}" ${CMAKE_PREFIX_PATH} ENV CMAKE_PREFIX_PATH
+            PATH_SUFFIXES include
+            NO_DEFAULT_PATH NO_CACHE)
+        if(_opflow_hdf5_include_dir)
+            get_filename_component(HDF5_ROOT "${_opflow_hdf5_include_dir}" DIRECTORY)
+            set(HDF5_ROOT "${HDF5_ROOT}" CACHE PATH "HDF5 installation prefix")
+        endif()
+        unset(_opflow_hdf5_include_dir)
+    endif()
 endif()
-find_dependency(HDF5 COMPONENTS C REQUIRED)
+find_dependency(HDF5 MODULE COMPONENTS C REQUIRED)
+if(_opflow_hdf5_reset_config_search)
+    unset(HDF5_NO_FIND_PACKAGE_CONFIG_FILE)
+    unset(_opflow_hdf5_reset_config_search)
+endif()
 # NOTE:
 # HDF5 CMake package metadata from conda-forge may report HDF5_IS_PARALLEL=FALSE
 # even for mpi_* builds. We therefore enforce MPI HDF5 at package-resolution time
