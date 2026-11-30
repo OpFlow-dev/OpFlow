@@ -22,15 +22,33 @@ cmake_minimum_required(VERSION 4.0.2 FATAL_ERROR)
 include(cmake/utils.cmake)
 include(cmake/ide.cmake)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
-include(GetGitRevisionDescription)
-get_git_head_revision(GIT_REFSPEC GIT_SHA1)
-string(SUBSTRING ${GIT_SHA1} 0 8 SHORT_SHA1)
-git_local_changes(GIT_CHANGE)
-
 opflow_extract_version()
 
 project(opflow VERSION ${OPFLOW_VERSION} LANGUAGES C CXX)
-set(OPFLOW_VERSION_STRING "${OPFLOW_VERSION} - ${SHORT_SHA1} - ${GIT_CHANGE}")
+set(OPFLOW_VERSION_STRING "${OPFLOW_VERSION}")
+find_package(Git QUIET)
+if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --short=8 HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        RESULT_VARIABLE _opflow_git_result
+        OUTPUT_VARIABLE _opflow_git_hash
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET)
+    if(_opflow_git_result EQUAL 0 AND _opflow_git_hash MATCHES "^[0-9a-f]+$")
+        string(APPEND OPFLOW_VERSION_STRING " - ${_opflow_git_hash}")
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" diff-index --quiet HEAD --
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            RESULT_VARIABLE _opflow_git_changes
+            ERROR_QUIET)
+        if(_opflow_git_changes EQUAL 0)
+            string(APPEND OPFLOW_VERSION_STRING " - CLEAN")
+        elseif(_opflow_git_changes EQUAL 1)
+            string(APPEND OPFLOW_VERSION_STRING " - DIRTY")
+        endif()
+    endif()
+endif()
 message(STATUS "Build opflow: ${OPFLOW_VERSION_STRING}")
 
 include(GNUInstallDirs)
