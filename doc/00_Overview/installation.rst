@@ -84,7 +84,7 @@ For a source build without MPI or OpenMP, run:
 .. code-block:: bash
 
     conda create -n opflow-src --override-channels -c opflow-dev -c conda-forge \
-        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb amgcl vtk \
+        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb-devel amgcl vtk \
         'hypre=*=mpi_nompi_openmp_off_*' tecio 'hdf5=*=nompi*' 'mpi=*=mpi_serial'
     conda activate opflow-src
     git clone https://github.com/OpFlow-dev/OpFlow.git
@@ -107,7 +107,7 @@ To build with Open MPI and OpenMP, create the matching dependency environment:
 .. code-block:: bash
 
     conda create -n opflow-src-mpi --override-channels -c opflow-dev -c conda-forge \
-        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb amgcl vtk openmpi \
+        'cmake>=4.0.2' ninja c-compiler cxx-compiler spdlog tbb-devel amgcl vtk openmpi \
         'hypre=*=mpi_openmpi_openmp_on_*' tecio-mpi 'hdf5=*=mpi_openmpi*'
     conda activate opflow-src-mpi
 
