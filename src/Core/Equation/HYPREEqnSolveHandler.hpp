@@ -28,9 +28,9 @@
 #include "DataStructures/Index/LevelMDIndex.hpp"
 #include "DataStructures/Index/MDIndex.hpp"
 #ifndef OPFLOW_INSIDE_MODULE
-#include <iostream>
 #include <memory>
 #include <numeric>
+#include <print>
 #include <vector>
 
 #include <HYPRE.h>
@@ -117,10 +117,17 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
             HYPRE_StructVectorInitialize(x);
         }
 
+        static void setVectorValue(HYPRE_StructVector vector, int* index, HYPRE_Complex value) {
+#if HYPRE_RELEASE_NUMBER >= 30000
+            HYPRE_StructVectorSetValues(vector, index, &value);
+#else
+            HYPRE_StructVectorSetValues(vector, index, value);
+#endif
+        }
+
         void initx() {
             rangeFor(DS::commonRange(target->assignableRange, target->localRange), [&](auto&& k) {
-                HYPRE_Complex value = target->evalAt(k);
-                HYPRE_StructVectorSetValues(x, const_cast<int*>(k.get().data()), &value);
+                setVectorValue(x, const_cast<int*>(k.get().data()), target->evalAt(k));
             });
         }
 
@@ -141,8 +148,7 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                 for (const auto& [key, val] : commStencil.pad) { vals.push_back(extendedStencil.pad[key]); }
                 HYPRE_StructMatrixSetValues(A, const_cast<int*>(k.get().data()), commStencil.pad.size(),
                                             entries.data(), vals.data());
-                HYPRE_Complex rhs = -extendedStencil.bias;
-                HYPRE_StructVectorSetValues(b, const_cast<int*>(k.get().data()), &rhs);
+                setVectorValue(b, const_cast<int*>(k.get().data()), -extendedStencil.bias);
             });
 
             if (solver.params.pinValue) {
@@ -160,8 +166,7 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                     }
                     HYPRE_StructMatrixSetValues(A, const_cast<int*>(first.get().data()),
                                                 commStencil.pad.size(), entries.data(), vals.data());
-                    HYPRE_Complex rhs = -extendedStencil.bias;
-                    HYPRE_StructVectorSetValues(b, const_cast<int*>(first.get().data()), &rhs);
+                    setVectorValue(b, const_cast<int*>(first.get().data()), -extendedStencil.bias);
                 }
             }
             HYPRE_StructMatrixAssemble(A);
@@ -171,14 +176,12 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
         void generateb() {
             rangeFor(DS::commonRange(target->assignableRange, target->localRange), [&](auto&& k) {
                 auto currentStencil = uniEqn->evalAt(k);
-                HYPRE_Complex rhs = -currentStencil.bias;
-                HYPRE_StructVectorSetValues(b, const_cast<int*>(k.get().data()), &rhs);
+                setVectorValue(b, const_cast<int*>(k.get().data()), -currentStencil.bias);
             });
             if (solver.params.pinValue) {
                 auto first = DS::MDIndex<dim>(
                         DS::commonRange(target->assignableRange, target->localRange).start);
-                Real zero = 0.;
-                HYPRE_StructVectorSetValues(b, const_cast<int*>(first.get().data()), &zero);
+                setVectorValue(b, const_cast<int*>(first.get().data()), 0.);
             }
             HYPRE_StructVectorAssemble(b);
         }
@@ -301,7 +304,7 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                             if (k.l != l) {
                                 HYPRE_SStructGraphAddEntries(graph, l, i.c_arr(), c_var, k.l, k.c_arr(),
                                                              c_var);
-                                std::cout << "GraphAddEntry: " << i << " -> " << k << '\n';
+                                std::print("GraphAddEntry: {} -> {}\n", i, k);
                             }
                         }
                     });
@@ -339,9 +342,8 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                         for (auto& [k, v] : offsetStencil.pad) {
                             if (k.l == l) { k -= i; }
                         }
-                        std::cout << "index = " << i << '\n';
-                        std::cout << "current stencil:" << currentStencil
-                                  << "\noffset stencil:" << offsetStencil << '\n';
+                        std::print("index = {}\n", i);
+                        std::print("current stencil:{}\noffset stencil:{}\n", currentStencil, offsetStencil);
                         auto extendedStencil = offsetStencil;
                         for (auto& [k, v] : commStencil.pad) {
                             auto _target_k = k;
@@ -353,7 +355,7 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                                 extendedStencil.pad[_target_k] = 0;
                             }
                         }
-                        std::cout << "extended stencil:" << extendedStencil << '\n';
+                        std::print("extended stencil:{}\n", extendedStencil);
                         std::vector<Real> vals;
                         std::vector<int> entries(commStencil.pad.size());
                         std::iota(entries.begin(), entries.end(), 0);
@@ -373,7 +375,7 @@ OPFLOW_MODULE_EXPORT namespace OpFlow {
                                 int entry[] = {count++};
                                 Real val[] = {v};
                                 HYPRE_SStructMatrixSetValues(A, l, i.c_arr(), 0, 1, entry, val);
-                                std::cout << "A[" << i << ", " << k << "] = " << v << '\n';
+                                std::print("A[{}, {}] = {}\n", i, k, v);
                             }
                         }
                         auto bias = -extendedStencil.bias;

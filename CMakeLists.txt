@@ -208,11 +208,13 @@ if(_opflow_hypre_includes AND NOT _opflow_hypre_includes STREQUAL "_opflow_hypre
     set(CMAKE_REQUIRED_INCLUDES "${_opflow_hypre_includes}")
 endif()
 set(CMAKE_REQUIRED_LIBRARIES HYPRE::HYPRE)
+# Recheck the selected library when a build switches Conda environments.
+unset(OPFLOW_HYPRE_HAS_SSTRUCT_FAC CACHE)
 check_c_source_compiles(
     "#include <HYPRE_sstruct_ls.h>
 int main(void) {
-    (void)(&HYPRE_SStructFACCreate);
-    return 0;
+    HYPRE_SStructSolver solver;
+    return HYPRE_SStructFACCreate(0, &solver);
 }
 "
     OPFLOW_HYPRE_HAS_SSTRUCT_FAC)
@@ -220,6 +222,9 @@ set(CMAKE_REQUIRED_INCLUDES "${_opflow_saved_required_includes}")
 set(CMAKE_REQUIRED_LIBRARIES "${_opflow_saved_required_libraries}")
 if(OPFLOW_HYPRE_HAS_SSTRUCT_FAC)
     target_compile_definitions(opflow ${OPFLOW_TARGET_SCOPE} OPFLOW_HYPRE_HAS_SSTRUCT_FAC)
+    if(HYPRE_VERSION)
+        set(OPFLOW_HYPRE_DEPENDENCY_VERSION "${HYPRE_VERSION} EXACT")
+    endif()
 endif()
 
 # TecIO (serial or MPI)

@@ -33,7 +33,7 @@ requirements:
     - spdlog
     - tbb-devel
     - opflow-dev::amgcl
-    - opflow-dev::hypre * mpi_{{ mpi }}_openmp_{{ openmp }}_*
+    - opflow-dev::hypre 2.33.0 mpi_{{ mpi }}_openmp_{{ openmp }}_*
     - opflow-dev::tecio  # [mpi == 'nompi']
     - opflow-dev::tecio-mpi * mpi_{{ mpi }}_*  # [mpi != 'nompi']
     - vtk
@@ -46,7 +46,7 @@ requirements:
     - spdlog
     - tbb-devel
     - opflow-dev::amgcl
-    - opflow-dev::hypre * mpi_{{ mpi }}_openmp_{{ openmp }}_*
+    - opflow-dev::hypre 2.33.0 mpi_{{ mpi }}_openmp_{{ openmp }}_*
     - opflow-dev::tecio  # [mpi == 'nompi']
     - opflow-dev::tecio-mpi * mpi_{{ mpi }}_*  # [mpi != 'nompi']
     - vtk
